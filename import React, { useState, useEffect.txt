@@ -1,0 +1,105 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+// Sample data for exercises and workouts
+const exercises = [
+  { id: 1, name: "Push-ups", description: "Standard push-ups." },
+  { id: 2, name: "Squats", description: "Bodyweight squats." },
+  { id: 3, name: "Plank", description: "Hold plank position." },
+];
+
+const workoutPlans = [
+  { id: 1, name: "Beginner Plan", exercises: [1, 2] },
+  { id: 2, name: "Intermediate Plan", exercises: [1, 2, 3] },
+];
+
+// Timer component
+const Timer = ({ duration, onComplete }) => {
+  const [timeLeft, setTimeLeft] = useState(duration);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (timeLeft <= 0) {
+      if (onComplete) onComplete();
+      return;
+    }
+    timerRef.current = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+    return () => clearTimeout(timerRef.current);
+  }, [timeLeft, onComplete]);
+
+  return (
+    <div>
+      <h3>Timer: {timeLeft}s</h3>
+    </div>
+  );
+};
+
+const GymApp = () => {
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
+  const [goal, setGoal] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState(workoutPlans[0].id);
+  const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
+  const [workoutStarted, setWorkoutStarted] = useState(false);
+  const [progress, setProgress] = useState([]);
+
+  const startWorkout = () => {
+    setWorkoutStarted(true);
+    setCurrentExerciseIndex(0);
+  };
+
+  const completeExercise = () => {
+    setProgress(prev => [...prev, workoutPlans.find(p => p.id === selectedPlan).exercises[currentExerciseIndex]]);
+    if (currentExerciseIndex < workoutPlans.find(p => p.id === selectedPlan).exercises.length - 1) {
+      setCurrentExerciseIndex(currentExerciseIndex + 1);
+    } else {
+      setWorkoutStarted(false);
+      alert("Workout complete!");
+    }
+  };
+
+  const selectedWorkout = workoutPlans.find(p => p.id === selectedPlan);
+
+  return (
+    <div style={{ fontFamily: 'Arial, sans-serif', padding: 20, maxWidth: 600, margin: 'auto' }}>
+      <h1>Gym App Prototype</h1>
+
+      <section>
+        <h2>User Info & Goals</h2>
+        <input type="number" placeholder="Height (cm)" value={height} onChange={e => setHeight(e.target.value)} />
+        <input type="number" placeholder="Weight (kg)" value={weight} onChange={e => setWeight(e.target.value)} />
+        <input type="text" placeholder="Fitness Goal (e.g. muscle gain)" value={goal} onChange={e => setGoal(e.target.value)} />
+      </section>
+
+      <section>
+        <h2>Workout Plans</h2>
+        <select onChange={e => setSelectedPlan(parseInt(e.target.value))} value={selectedPlan}>
+          {workoutPlans.map(plan => (
+            <option key={plan.id} value={plan.id}>{plan.name}</option>
+          ))}
+        </select>
+        {!workoutStarted && <button onClick={startWorkout} style={{ marginLeft: 10 }}>Start Workout</button>}
+      </section>
+
+      {workoutStarted && (
+        <section>
+          <h2>Exercise</h2>
+          <p><strong>{exercises.find(ex => ex.id === selectedWorkout.exercises[currentExerciseIndex]).name}</strong></p>
+          <p>{exercises.find(ex => ex.id === selectedWorkout.exercises[currentExerciseIndex]).description}</p>
+          <Timer duration={10} onComplete={completeExercise} />
+        </section>
+      )}
+
+      <section>
+        <h2>Progress</h2>
+        <ul>
+          {progress.map((exId, i) => {
+            const ex = exercises.find(ex => ex.id === exId);
+            return <li key={i}>{ex ? ex.name : "Unknown Exercise"}</li>;
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+};
+
+export default GymApp;
